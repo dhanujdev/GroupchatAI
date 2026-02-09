@@ -1,233 +1,189 @@
-# Full Stack FastAPI Template
+# GroupChat AI
 
-<a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3A%22Test+Docker+Compose%22" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test%20Docker%20Compose/badge.svg" alt="Test Docker Compose"></a>
-<a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3A%22Test+Backend%22" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test%20Backend/badge.svg" alt="Test Backend"></a>
-<a href="https://coverage-badge.samuelcolvin.workers.dev/redirect/fastapi/full-stack-fastapi-template" target="_blank"><img src="https://coverage-badge.samuelcolvin.workers.dev/fastapi/full-stack-fastapi-template.svg" alt="Coverage"></a>
+GroupChat AI is a full-stack multi-agent chat workspace built with FastAPI + React.
+It gives teams a shared room model, real-time chat over WebSockets, `@agent` mentions,
+BYOK (Bring Your Own Key), and semantic memory retrieval with pgvector.
 
-## Technology Stack and Features
+![Dashboard](img/dashboard.png)
 
-- ⚡ [**FastAPI**](https://fastapi.tiangolo.com) for the Python backend API.
-  - 🧰 [SQLModel](https://sqlmodel.tiangolo.com) for the Python SQL database interactions (ORM).
-  - 🔍 [Pydantic](https://docs.pydantic.dev), used by FastAPI, for the data validation and settings management.
-  - 💾 [PostgreSQL](https://www.postgresql.org) as the SQL database.
-- 🚀 [React](https://react.dev) for the frontend.
-  - 💃 Using TypeScript, hooks, [Vite](https://vitejs.dev), and other parts of a modern frontend stack.
-  - 🎨 [Tailwind CSS](https://tailwindcss.com) and [shadcn/ui](https://ui.shadcn.com) for the frontend components.
-  - 🤖 An automatically generated frontend client.
-  - 🧪 [Playwright](https://playwright.dev) for End-to-End testing.
-  - 🦇 Dark mode support.
-- 🐋 [Docker Compose](https://www.docker.com) for development and production.
-- 🔒 Secure password hashing by default.
-- 🔑 JWT (JSON Web Token) authentication.
-- 📫 Email based password recovery.
-- 📬 [Mailcatcher](https://mailcatcher.me) for local email testing during development.
-- ✅ Tests with [Pytest](https://pytest.org).
-- 📞 [Traefik](https://traefik.io) as a reverse proxy / load balancer.
-- 🚢 Deployment instructions using Docker Compose, including how to set up a frontend Traefik proxy to handle automatic HTTPS certificates.
-- 🏭 CI (continuous integration) and CD (continuous deployment) based on GitHub Actions.
+## Why this project
 
-### Dashboard Login
+Most chat products separate team conversation from AI assistants. GroupChat AI keeps both in one workspace:
 
-[![API docs](img/login.png)](https://github.com/fastapi/full-stack-fastapi-template)
+- Real-time room chat for humans and agents.
+- Agent invocation with natural `@agent-name` mentions.
+- Memory-backed context retrieval for better responses.
+- Secure per-user API key management (BYOK).
+- Admin + user management for multi-user deployments.
 
-### Dashboard - Admin
+## Showcase Features
 
-[![API docs](img/dashboard.png)](https://github.com/fastapi/full-stack-fastapi-template)
+- Multi-room chat with JWT-authenticated WebSocket sessions.
+- Mention-driven AI responses (`@helper`) with audit-friendly persistence.
+- Semantic memory storage and retrieval using embeddings + pgvector.
+- Encrypted BYOK key storage with masked key status (`****last4`).
+- Admin panel for user lifecycle management.
+- Modern frontend with TanStack Router/Query + generated OpenAPI client.
+- End-to-end tests (Playwright) and backend API tests (Pytest).
 
-### Dashboard - Items
+## Screens
 
-[![API docs](img/dashboard-items.png)](https://github.com/fastapi/full-stack-fastapi-template)
+![Login](img/login.png)
+![Admin](img/dashboard-items.png)
+![Docs](img/docs.png)
 
-### Dashboard - Dark Mode
+## Architecture at a Glance
 
-[![API docs](img/dashboard-dark.png)](https://github.com/fastapi/full-stack-fastapi-template)
+```mermaid
+flowchart LR
+    Browser["React Frontend (Vite)"]
+    API["FastAPI API"]
+    WS["WebSocket Chat Gateway"]
+    DB["PostgreSQL + pgvector"]
+    LLM["LLM Provider (BYOK/OpenAI)"]
+    EMB["Embedding Model (fastembed)"]
 
-### Interactive API Documentation
-
-[![API docs](img/docs.png)](https://github.com/fastapi/full-stack-fastapi-template)
-
-## How To Use It
-
-You can **just fork or clone** this repository and use it as is.
-
-✨ It just works. ✨
-
-### How to Use a Private Repository
-
-If you want to have a private repository, GitHub won't allow you to simply fork it as it doesn't allow changing the visibility of forks.
-
-But you can do the following:
-
-- Create a new GitHub repo, for example `my-full-stack`.
-- Clone this repository manually, set the name with the name of the project you want to use, for example `my-full-stack`:
-
-```bash
-git clone git@github.com:fastapi/full-stack-fastapi-template.git my-full-stack
+    Browser -->|REST /api/v1| API
+    Browser -->|WS /api/v1/chat/ws| WS
+    API --> DB
+    WS --> DB
+    WS --> LLM
+    WS --> EMB
+    EMB --> DB
 ```
 
-- Enter into the new directory:
+Detailed architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 
-```bash
-cd my-full-stack
-```
+## Tech Stack
 
-- Set the new origin to your new repository, copy it from the GitHub interface, for example:
+| Layer | Technology |
+| --- | --- |
+| Backend API | FastAPI, SQLModel, Alembic, Pydantic |
+| Auth/Security | JWT, Argon2/Bcrypt migration support, encrypted BYOK keys |
+| AI | LiteLLM, fastembed, pgvector |
+| Database | PostgreSQL (pgvector image) |
+| Frontend | React 19, TypeScript, TanStack Router/Query, Tailwind, shadcn/ui |
+| Testing | Pytest, Playwright |
+| DevOps | Docker Compose, Traefik, GitHub Actions |
 
-```bash
-git remote set-url origin git@github.com:octocat/my-full-stack.git
-```
+## Quick Start (Docker)
 
-- Add this repo as another "remote" to allow you to get updates later:
+### 1) Prerequisites
 
-```bash
-git remote add upstream git@github.com:fastapi/full-stack-fastapi-template.git
-```
+- Docker + Docker Compose
+- Bun (for local frontend tasks)
+- uv (for local backend tasks)
 
-- Push the code to your new repository:
+### 2) Configure environment
 
-```bash
-git push -u origin master
-```
-
-### Update From the Original Template
-
-After cloning the repository, and after doing changes, you might want to get the latest changes from this original template.
-
-- Make sure you added the original repository as a remote, you can check it with:
-
-```bash
-git remote -v
-
-origin    git@github.com:octocat/my-full-stack.git (fetch)
-origin    git@github.com:octocat/my-full-stack.git (push)
-upstream    git@github.com:fastapi/full-stack-fastapi-template.git (fetch)
-upstream    git@github.com:fastapi/full-stack-fastapi-template.git (push)
-```
-
-- Pull the latest changes without merging:
-
-```bash
-git pull --no-commit upstream master
-```
-
-This will download the latest changes from this template without committing them, that way you can check everything is right before committing.
-
-- If there are conflicts, solve them in your editor.
-
-- Once you are done, commit the changes:
-
-```bash
-git merge --continue
-```
-
-### Configure
-
-You can then update configs in the `.env` files to customize your configurations.
-
-Before deploying it, make sure you change at least the values for:
+The project includes a root `.env` file. Before deploying publicly, update at minimum:
 
 - `SECRET_KEY`
-- `FIRST_SUPERUSER_PASSWORD`
 - `POSTGRES_PASSWORD`
+- `FIRST_SUPERUSER_PASSWORD`
 
-You can (and should) pass these as environment variables from secrets.
-
-Read the [deployment.md](./deployment.md) docs for more details.
-
-### Generate Secret Keys
-
-Some environment variables in the `.env` file have a default value of `changethis`.
-
-You have to change them with a secret key, to generate secret keys you can run the following command:
+### 3) Start the full stack
 
 ```bash
-python -c "import secrets; print(secrets.token_urlsafe(32))"
+docker compose watch
 ```
 
-Copy the content and use that as password / secret key. And run that again to generate another secure key.
+### 4) Open services
 
-## How To Use It - Alternative With Copier
+- Frontend: <http://localhost:5173>
+- Backend API: <http://localhost:8000>
+- Swagger docs: <http://localhost:8000/docs>
+- Adminer: <http://localhost:8082>
+- Mailcatcher: <http://localhost:1080>
+- Traefik dashboard: <http://localhost:8090>
 
-This repository also supports generating a new project using [Copier](https://copier.readthedocs.io).
+## First Product Walkthrough
 
-It will copy all the files, ask you configuration questions, and update the `.env` files with your answers.
+1. Log in with the configured superuser.
+2. Create an AI agent in `Agents` (for example: `helper`).
+3. Create a room in `Rooms` and enter it.
+4. Send a message like `@helper summarize this plan`.
+5. Configure BYOK in `Settings -> AI key (BYOK)` for real model responses.
 
-### Install Copier
+If no API key is configured, the backend returns a mock fallback response instead of failing chat flow.
 
-You can install Copier with:
+## Local Development Workflows
+
+### Backend only
 
 ```bash
-pip install copier
+cd backend
+uv sync
+uv run fastapi dev app/main.py
 ```
 
-Or better, if you have [`pipx`](https://pipx.pypa.io/), you can run it with:
+### Frontend only
 
 ```bash
-pipx install copier
+cd frontend
+bun install
+bun run dev
 ```
 
-**Note**: If you have `pipx`, installing copier is optional, you could run it directly.
-
-### Generate a Project With Copier
-
-Decide a name for your new project's directory, you will use it below. For example, `my-awesome-project`.
-
-Go to the directory that will be the parent of your project, and run the command with your project's name:
+### Regenerate frontend API client after backend schema changes
 
 ```bash
-copier copy https://github.com/fastapi/full-stack-fastapi-template my-awesome-project --trust
+bash scripts/generate-client.sh
 ```
 
-If you have `pipx` and you didn't install `copier`, you can run it directly:
+## Testing and Quality
+
+### Full Docker-based integration test run
 
 ```bash
-pipx run copier copy https://github.com/fastapi/full-stack-fastapi-template my-awesome-project --trust
+bash scripts/test.sh
 ```
 
-**Note** the `--trust` option is necessary to be able to execute a [post-creation script](https://github.com/fastapi/full-stack-fastapi-template/blob/master/.copier/update_dotenv.py) that updates your `.env` files.
+### Focused room/agent/chat checks + live verifier
 
-### Input Variables
+```bash
+bash scripts/dev-checks.sh
+```
 
-Copier will ask you for some data, you might want to have at hand before generating the project.
+### Backend tests directly
 
-But don't worry, you can just update any of that in the `.env` files afterwards.
+```bash
+cd backend
+uv run bash scripts/tests-start.sh
+```
 
-The input variables, with their default values (some auto generated) are:
+### Frontend Playwright tests
 
-- `project_name`: (default: `"FastAPI Project"`) The name of the project, shown to API users (in .env).
-- `stack_name`: (default: `"fastapi-project"`) The name of the stack used for Docker Compose labels and project name (no spaces, no periods) (in .env).
-- `secret_key`: (default: `"changethis"`) The secret key for the project, used for security, stored in .env, you can generate one with the method above.
-- `first_superuser`: (default: `"admin@example.com"`) The email of the first superuser (in .env).
-- `first_superuser_password`: (default: `"changethis"`) The password of the first superuser (in .env).
-- `smtp_host`: (default: "") The SMTP server host to send emails, you can set it later in .env.
-- `smtp_user`: (default: "") The SMTP server user to send emails, you can set it later in .env.
-- `smtp_password`: (default: "") The SMTP server password to send emails, you can set it later in .env.
-- `emails_from_email`: (default: `"info@example.com"`) The email account to send emails from, you can set it later in .env.
-- `postgres_password`: (default: `"changethis"`) The password for the PostgreSQL database, stored in .env, you can generate one with the method above.
-- `sentry_dsn`: (default: "") The DSN for Sentry, if you are using it, you can set it later in .env.
+```bash
+docker compose up -d backend mailcatcher
+cd frontend
+bunx playwright test
+```
 
-## Backend Development
+## Repository Map
 
-Backend docs: [backend/README.md](./backend/README.md).
+- `backend/app/api/routes/` REST + WebSocket endpoints
+- `backend/app/services/` AI, BYOK, memory, embedding services
+- `backend/app/models.py` SQLModel domain models
+- `frontend/src/routes/` route-level pages
+- `frontend/src/components/` UI and feature components
+- `backend/tests/` backend test suite
+- `frontend/tests/` Playwright E2E tests
 
-## Frontend Development
+## Documentation Index
 
-Frontend docs: [frontend/README.md](./frontend/README.md).
+- Features catalog: [`docs/FEATURES.md`](docs/FEATURES.md)
+- Architecture and data flow: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- API and WebSocket reference: [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md)
+- AI contributor guide: [`docs/AI_AGENT_GUIDE.md`](docs/AI_AGENT_GUIDE.md)
+- Agent quick-onboarding: [`AGENTS.md`](AGENTS.md)
+- Development guide: [`development.md`](development.md)
+- Deployment guide: [`deployment.md`](deployment.md)
 
-## Deployment
+## Deploying
 
-Deployment docs: [deployment.md](./deployment.md).
-
-## Development
-
-General development docs: [development.md](./development.md).
-
-This includes using Docker Compose, custom local domains, `.env` configurations, etc.
-
-## Release Notes
-
-Check the file [release-notes.md](./release-notes.md).
+Production deployment instructions (Traefik + Docker Compose) are documented in [`deployment.md`](deployment.md).
 
 ## License
 
-The Full Stack FastAPI Template is licensed under the terms of the MIT license.
+MIT. See [`LICENSE`](LICENSE).
